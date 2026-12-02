@@ -1,8 +1,8 @@
 # Automation: dispatch email → app + calendar (Make)
 
 **What it does, with no clicks:** the dispatch email arrives → Claude reads it → the load is saved in the
-database as **"needs review"** → it appears live in the app under **⚠ Needs your info** (📧 New from dispatch) →
-a Google Calendar event is created at the pickup time. The owner opens the load, checks it, taps **✔ Looks right, save**.
+database as **"needs review"** → it appears live in the app under **Needs your info** ("New from dispatch, check it") →
+a Google Calendar event is created at the pickup time. The owner opens the load, checks it, taps **Looks right, save**.
 
 ```
 Dispatch email ──► Make mailhook ──► Claude (Simple Text Prompt) ──► Parse JSON
@@ -55,7 +55,8 @@ Email: {{1.text}}
 1. Add **JSON** → **Parse JSON**.
 2. **Data structure** → **Add** → **Generate** → paste this sample and Save:
    `{"date":"2026-12-02","due":"06:30","client":"x","container":"x","pickup":"x","from_yard":"x","to_yard":"x","pay":385}`
-3. **JSON string**: click module 2's answer item (usually called **Text** or **Result**). To strip stray code fences, you can
+3. **JSON string**: this box must hold **Claude's answer**, NOT the sample above (the sample only goes in Data structure).
+   Click module 2's answer item (usually called **Text** or **Result**). To strip stray code fences, you can
    wrap it like this: `{{replace(replace(2.text; "```json"; emptystring); "```"; emptystring)}}`
 
 ### Module 4: Supabase → Create a Row
@@ -64,10 +65,13 @@ Email: {{1.text}}
 3. Type these two by hand: **status** = `review`, **source** = `dispatch`.
 
 ### Module 5: Google Calendar → Create an Event
-1. Add **Google Calendar** → **Create an Event** (the simple one). Connect the owner's Google account. Pick his calendar.
-2. **Event name**: `🚚 {{3.client}}: {{3.from_yard}} → {{3.to_yard}}`
-3. **Start date**: `{{parseDate(3.date + " " + 3.due; "YYYY-MM-DD HH:mm")}}`  **Duration**: `01:00`
-4. **Description**: `Container {{3.container}} · Pickup {{3.pickup}} · Pay ${{3.pay}} · Check it in the app.`
+1. Add **Google Calendar** → **Create an Event**. Connect the owner's Google account.
+2. **Create an Event: In Detail** (NOT "Quickly": Quickly guesses the time from one sentence and gets it wrong).
+3. **Calendar ID**: the owner's primary calendar. **Attendees**: leave empty (no invite to accept).
+4. **Event name**: `Load: {{3.client}} · {{3.from_yard}} to {{3.to_yard}}`
+5. **Start date**: `{{parseDate(3.date + " " + 3.due; "YYYY-MM-DD HH:mm"; "America/Chicago")}}`
+6. **End date**: `{{addHours(parseDate(3.date + " " + 3.due; "YYYY-MM-DD HH:mm"; "America/Chicago"); 1)}}`
+7. **Description**: `Container {{3.container}} · Pickup {{3.pickup}} · Pay ${{3.pay}} · Check it in the app.`
 
 ### Turn it on
 1. Click **Run once** again and resend the test email. All 5 modules should show a green check.
@@ -83,3 +87,5 @@ and confirm in Gmail. Then create a **filter** (From: the dispatcher's address) 
 - Red bubble on module 3: Claude added extra words. Use the `replace(...)` version above, or add "Reply with JSON only" again.
 - Supabase error: check the table name is `loads`, the key is the **secret** key, and `status` is exactly `review`.
 - Calendar time is off by hours: set Make's time zone to America/Chicago (profile settings).
+- Event at a strange time with a messy title: the Calendar block is on "Quickly"; switch it to "In Detail".
+- Every load says "x": the JSON string box holds the sample text instead of Claude's answer.
