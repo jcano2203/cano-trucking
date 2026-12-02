@@ -7,8 +7,8 @@
 // Leave SUPABASE_URL empty to run in demo mode (sample data, saved in this browser).
 // ============================================================================
 window.CANO_CONFIG = {
-  SUPABASE_URL: "", // e.g. "https://abcdefgh.supabase.co"
-  SUPABASE_KEY: "", // the "publishable" (or "anon public") key
+  SUPABASE_URL: "https://kizybjvqeewezyzaydsb.supabase.co",
+  SUPABASE_KEY: "sb_publishable__HxgCdbmnuf-ALfPD29agw_b0hz0e3O", // publishable key (public by design)
   // Optional: a Make webhook that reads a photo with Claude and returns JSON.
   SCAN_WEBHOOK: "",
 };
