@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-01: Clean, modern look
+- No emojis anywhere: labels are plain words (colors still always come with a word).
+- Sharper corners (4-10px instead of fully rounded).
+- Space Grotesk for headings and numbers, Inter for text, the same look as the presentation.
+- Warm off-white and navy palette in light mode, deep navy in dark mode. Color meanings unchanged.
+- Theme switch is a small "Dark" / "Light" text button.
+
 ## 2026-12-01: Database, login, and the dispatch automation
 ### Features finished
 - **Online records (Supabase):** loads and expenses are saved in a database, so the owner's phone and computer show the same records.

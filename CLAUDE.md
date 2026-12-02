@@ -49,7 +49,7 @@ Open `index.html` in a browser, or run `python3 -m http.server 8000` in this fol
 - **Short forms.** "Finish this load" asks only for miles, fuel, tolls, other costs. The new-load form shows job details; trip numbers stay folded under "Trip already done? Add miles & costs".
 - **One headline number per screen.** The Overview leads with Profit; Earned, Spent, Miles sit under it. Extra detail (breakdown, chart, color guide) stays behind "See details".
 - **Choices in a drop-down** when there are more than 2 or 3 options (like the time period).
-- **Flat and calm:** no shadows, plain spacing, few borders. The theme switch is a small round icon.
+- **Flat, clean, modern:** no shadows, no emojis (plain words instead), sharp corners (4-10px), Space Grotesk headings + Inter text. The theme switch is a small "Dark"/"Light" text button.
 - Before adding anything new, ask: can it go in an existing menu, row, or "See details" instead of a new button or card?
 
 ## Rules for Claude

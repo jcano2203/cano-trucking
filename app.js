@@ -172,7 +172,7 @@ let ui = {
   rev: null,
   busy: 0,
   fin: null, // id of the load in the short Finish form
-  menu: 0, // 1 while the ＋ Add menu is open
+  menu: 0, // 1 while the + Add menu is open
   det: 0, // 1 while Overview "See details" is open
   clr: 0,
   // Login state: check -> login -> loading -> ok (always ok in demo mode).
@@ -222,7 +222,7 @@ const cost = (x) => (+x.fuel || 0) + (+x.tolls || 0) + (+x.other || 0),
         ? "need"
         : "up",
   // Tags are only shown for the two states the owner must notice.
-  LB = { done: "✔ Done", need: "⚠ Needs info" },
+  LB = { done: "Done", need: "Needs info" },
   chip = (s) => (LB[s] ? `<span class="chip ${s}">${LB[s]}</span>` : "");
 const money = (x) => {
   const d = x.status === "done";
@@ -236,16 +236,16 @@ const byTime = (a, b) =>
 // --- BIG CARD: used only for TODAY's loads. Tap the card to open it.
 const card = (x) => {
   const s = st(x);
-  return `<div class="ld ${s}" data-a="edit" data-id="${x.id}" role="button" tabindex="0"><div class="hd"><span class="tm">${x.due ? tm(x.due) : "Any time"}</span>${x.status === "review" ? '<span class="chip need">📧 Check details</span>' : chip(s)}</div><div class="cl">${esc(x.client) || "No client"}</div><div class="rt"><span><small>FROM</small>${esc(x.from) || "—"}</span><b>→</b><span><small>TO</small>${esc(x.to) || "—"}</span></div><div class="ids"><span><small>CONTAINER</small>${esc(x.container) || "—"}</span><span><small>PICKUP #</small>${esc(x.pickup) || "—"}</span></div>${money(x)}${s === "done" ? "" : `<button class="b in" data-a="fin" data-id="${x.id}">✔ Finish this load</button>`}</div>`;
+  return `<div class="ld ${s}" data-a="edit" data-id="${x.id}" role="button" tabindex="0"><div class="hd"><span class="tm">${x.due ? tm(x.due) : "Any time"}</span>${x.status === "review" ? '<span class="chip need">Check details</span>' : chip(s)}</div><div class="cl">${esc(x.client) || "No client"}</div><div class="rt"><span><small>FROM</small>${esc(x.from) || "—"}</span><b>→</b><span><small>TO</small>${esc(x.to) || "—"}</span></div><div class="ids"><span><small>CONTAINER</small>${esc(x.container) || "—"}</span><span><small>PICKUP #</small>${esc(x.pickup) || "—"}</span></div>${money(x)}${s === "done" ? "" : `<button class="b in" data-a="fin" data-id="${x.id}">Finish this load</button>`}</div>`;
 };
 // --- ONE-ROW SUMMARY: used everywhere else (needs info, next 7 days, Coming up,
 // Records). "when" is the date or time to show; "act" is what a tap does.
 const row = (x, when, act = "edit") => {
   const s = st(x);
-  return `<button class="row ${s === "need" ? "need" : ""}" data-a="${act}" data-id="${x.id}"><span class="rl"><b>${when} · ${esc(x.client) || "No client"}</b><span class="rs">${s === "need" ? (x.status === "review" ? '<span class="t-nd">📧 New from dispatch, check it</span> · ' : '<span class="t-nd">⚠ Needs info</span> · ') : ""}${x.scan ? "📷 " : ""}${esc(x.from) || "—"} → ${esc(x.to) || "—"}</span></span><span class="rr t-in">${$$(x.pay)}<small>earned</small></span></button>`;
+  return `<button class="row ${s === "need" ? "need" : ""}" data-a="${act}" data-id="${x.id}"><span class="rl"><b>${when} · ${esc(x.client) || "No client"}</b><span class="rs">${s === "need" ? (x.status === "review" ? '<span class="t-nd">New from dispatch, check it</span> · ' : '<span class="t-nd">Needs info</span> · ') : ""}${x.scan ? "" : ""}${esc(x.from) || "—"} → ${esc(x.to) || "—"}</span></span><span class="rr t-in">${$$(x.pay)}<small>earned</small></span></button>`;
 };
 const rowX = (x) =>
-  `<button class="row" data-a="editx" data-id="${x.id}"><span class="rl"><b>${fd(x.date)} · ${esc(x.cat)}</b><span class="rs">${x.scan ? "📷 " : ""}${esc(x.note) || "—"}</span></span><span class="rr t-out">${$$(x.amt)}<small>spent</small></span></button>`;
+  `<button class="row" data-a="editx" data-id="${x.id}"><span class="rl"><b>${fd(x.date)} · ${esc(x.cat)}</b><span class="rs">${x.scan ? "" : ""}${esc(x.note) || "—"}</span></span><span class="rr t-out">${$$(x.amt)}<small>spent</small></span></button>`;
 const when = (x) => fd(x.date) + (x.due ? " · " + tm(x.due) : "");
 // --- ON THE ROAD screen: today (big cards), then needs info and next 7 days as rows.
 function road() {
@@ -256,9 +256,9 @@ function road() {
     nx = L.filter(
       (x) => x.date > today && x.date <= add(7) && st(x) !== "need",
     );
-  return `<div class="band up">📅 Today · ${fd(today)}</div>${td.map(card).join("") || '<div class="empty">No loads today. 🎉</div>'}
-${nd.length ? `<div class="band need">⚠ Needs your info</div>${nd.map((x) => row(x, when(x), x.status === "review" ? "edit" : "fin")).join("")}` : ""}
-<div class="band up">📅 Next 7 days</div>${nx.map((x) => row(x, when(x))).join("") || '<div class="empty">Nothing scheduled yet.</div>'}`;
+  return `<div class="band up">Today · ${fd(today)}</div>${td.map(card).join("") || '<div class="empty">No loads today.</div>'}
+${nd.length ? `<div class="band need">Needs your info</div>${nd.map((x) => row(x, when(x), x.status === "review" ? "edit" : "fin")).join("")}` : ""}
+<div class="band up">Next 7 days</div>${nx.map((x) => row(x, when(x))).join("") || '<div class="empty">Nothing scheduled yet.</div>'}`;
 }
 // --- Date ranges for the Office overview buttons (this month, last year, ...).
 function rng() {
@@ -280,9 +280,9 @@ function rng() {
 function office() {
   return (
     `<div class="tabs">${[
-      ["overview", "📊 Overview"],
-      ["coming", "📅 Coming up"],
-      ["records", "📁 Records"],
+      ["overview", "Overview"],
+      ["coming", "Coming up"],
+      ["records", "Records"],
     ]
       .map(
         ([k, l]) =>
@@ -364,12 +364,12 @@ function overview() {
   ];
   // The extra numbers stay hidden until the owner taps "See details".
   const det = ui.det
-    ? `<div class="card"><h3 class="t-out">⛽ Where the money went</h3>${sm("⛽ Fuel", fu)}${sm("🛣 Tolls", to)}${sm("🔧 Repairs &amp; other", ot)}</div>
+    ? `<div class="card"><h3 class="t-out">Where the money went</h3>${sm("Fuel", fu)}${sm("Tolls", to)}${sm("Repairs &amp; other", ot)}</div>
 <div class="card"><h3>Last 6 months</h3>${chart}<div class="key"><span class="chip in">■ Earned</span><span class="chip out">■ Spent</span></div></div>
-<div class="card"><h3>🎨 What the colors mean</h3><div class="key"><span class="chip in">Green = money earned</span><span class="chip out">Red = money spent</span><span class="chip mi">Blue = miles</span><span class="chip up">Teal = coming up</span><span class="chip need">Orange = needs your info</span></div></div>`
+<div class="card"><h3>What the colors mean</h3><div class="key"><span class="chip in">Green = money earned</span><span class="chip out">Red = money spent</span><span class="chip mi">Blue = miles</span><span class="chip up">Teal = coming up</span><span class="chip need">Orange = needs your info</span></div></div>`
     : "";
   return `<label class="per">Time period<select id="per">${PER.map(([k, l]) => `<option value="${k}" ${ui.per === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-<div class="card pf"><small>Profit (what you kept)</small><div class="big ${P >= 0 ? "t-in" : "t-out"}">${$$(P)}</div>${mi ? `<div class="pm">$${(P / mi).toFixed(2)} per mile</div>` : ""}<div class="trio"><div><small class="t-in">💰 Earned</small><b class="t-in">${$$(I)}</b></div><div><small class="t-out">⛽ Spent</small><b class="t-out">${$$(O)}</b></div><div><small class="t-mi">🛣 Miles</small><b class="t-mi">${mi.toLocaleString()}</b></div></div></div>
+<div class="card pf"><small>Profit (what you kept)</small><div class="big ${P >= 0 ? "t-in" : "t-out"}">${$$(P)}</div>${mi ? `<div class="pm">$${(P / mi).toFixed(2)} per mile</div>` : ""}<div class="trio"><div><small class="t-in">Earned</small><b class="t-in">${$$(I)}</b></div><div><small class="t-out">Spent</small><b class="t-out">${$$(O)}</b></div><div><small class="t-mi">Miles</small><b class="t-mi">${mi.toLocaleString()}</b></div></div></div>
 <button class="b ghost" data-a="det">${ui.det ? "Hide details ▴" : "See details ▾"}</button>${det}`;
 }
 // --- RECORDS and COMING UP tabs: lists of loads and expenses (one row each).
@@ -383,7 +383,7 @@ function coming() {
     last = "";
   U.forEach((x) => {
     if (x.date !== last) {
-      h += `<div class="band up">📅 ${x.date === today ? "Today · " : ""}${fd(x.date)}</div>`;
+      h += `<div class="band up">${x.date === today ? "Today · " : ""}${fd(x.date)}</div>`;
       last = x.date;
     }
     h += row(x, x.due ? tm(x.due) : "Any time");
@@ -408,8 +408,8 @@ function records() {
           (x) =>
             !q || [x.cat, x.note, x.date].join(" ").toLowerCase().includes(q),
         ).sort((a, b) => b.date.localeCompare(a.date));
-  return `<div class="seg"><button class="${isL ? "on" : ""}" data-a="rv" data-id="L">🚚 Loads</button><button class="${isL ? "" : "on"}" data-a="rv" data-id="E">🧾 Expenses</button></div><input id="q" placeholder="🔍 Search…" value="${esc(ui.q)}" aria-label="Search records">
-<button class="b" data-a="csv">⬇ Save everything for my accountant (spreadsheet)</button>
+  return `<div class="seg"><button class="${isL ? "on" : ""}" data-a="rv" data-id="L">Loads</button><button class="${isL ? "" : "on"}" data-a="rv" data-id="E">Expenses</button></div><input id="q" placeholder="Search…" value="${esc(ui.q)}" aria-label="Search records">
+<button class="b" data-a="csv">Save everything for my accountant (spreadsheet)</button>
 <p class="cnt">${R.length} record${R.length == 1 ? "" : "s"}</p>${
     R.slice(0, ui.n)
       .map(isL ? (x) => row(x, fd(x.date)) : rowX)
@@ -425,10 +425,10 @@ const catSel = (v) =>
   `<label>Type<select data-f="cat">${CATS.map((c) => `<option ${v === c ? "selected" : ""}>${c}</option>`).join("")}</select></label>`;
 // The 4 trip numbers, shared by the Finish form and the folded part of the load form.
 const tripNums = (x) =>
-  `${num("miles", "🛣 Miles driven", x.miles, "t-mi")}<div class="g2">${num("fuel", "⛽ Fuel ($)", x.fuel, "t-out")}${num("tolls", "🛣 Tolls ($)", x.tolls, "t-out")}</div>${num("other", "🔧 Repairs / other ($)", x.other, "t-out")}`;
+  `${num("miles", "Miles driven", x.miles, "t-mi")}<div class="g2">${num("fuel", "Fuel ($)", x.fuel, "t-out")}${num("tolls", "Tolls ($)", x.tolls, "t-out")}</div>${num("other", "Repairs / other ($)", x.other, "t-out")}`;
 // Quiet text buttons under the main Save button: Cancel, and Delete when editing.
 const quiet = (delAct) =>
-  `<div class="quiet"><button class="link" data-a="close">Cancel</button>${delAct ? `<button class="link out" data-a="${delAct}">${ui.del ? "Tap again to delete for good" : "🗑 Delete"}</button>` : ""}</div>`;
+  `<div class="quiet"><button class="link" data-a="close">Cancel</button>${delAct ? `<button class="link out" data-a="${delAct}">${ui.del ? "Tap again to delete for good" : "Delete"}</button>` : ""}</div>`;
 // --- LOAD FORM (add or change a load): job details first; trip numbers folded away.
 function form() {
   const n = ui.edit === "new",
@@ -437,15 +437,15 @@ function form() {
   // Open the folded part when the load already has (or is missing) trip numbers.
   const rv = x.status === "review",
     open = !n && (x.status === "done" || (st(x) === "need" && !rv));
-  return `<div class="sheet"><div class="sin"><h2>${n ? "Add a load" : "Load details"}</h2>${rv ? '<div class="alert">📧 This load came in from the dispatch email. Check it, fix anything wrong, then tap Save.</div>' : ""}<div class="g2">${f("date", "Date", x.date, "date")}${f("due", "Pickup time", x.due, "time")}</div>${f("client", "Client", x.client)}${f("container", "Container ID", x.container)}${f("pickup", "Pickup number", x.pickup)}<div class="g2">${f("from", "From (yard)", x.from)}${f("to", "To (yard)", x.to)}</div>${num("pay", "💰 Pay for this load ($)", x.pay, "t-in")}
+  return `<div class="sheet"><div class="sin"><h2>${n ? "Add a load" : "Load details"}</h2>${rv ? '<div class="alert">This load came in from the dispatch email. Check it, fix anything wrong, then tap Save.</div>' : ""}<div class="g2">${f("date", "Date", x.date, "date")}${f("due", "Pickup time", x.due, "time")}</div>${f("client", "Client", x.client)}${f("container", "Container ID", x.container)}${f("pickup", "Pickup number", x.pickup)}<div class="g2">${f("from", "From (yard)", x.from)}${f("to", "To (yard)", x.to)}</div>${num("pay", "Pay for this load ($)", x.pay, "t-in")}
 <details class="fold" ${open ? "open" : ""}><summary>Trip already done? Add miles &amp; costs</summary>${tripNums(x)}</details>
-<button class="b dark" data-a="saveit">${rv ? "✔ Looks right, save" : "Save"}</button>${quiet(n ? "" : "del")}</div></div>`;
+<button class="b dark" data-a="saveit">${rv ? "Looks right, save" : "Save"}</button>${quiet(n ? "" : "del")}</div></div>`;
 }
 // --- FINISH FORM: only the 4 numbers needed after the trip.
 function formFin() {
   const x = S.L.find((y) => y.id == ui.fin);
   if (!x) return "";
-  return `<div class="sheet"><div class="sin"><h2>Finish this load</h2><p class="m">${fd(x.date)} · ${esc(x.client) || "No client"} · ${esc(x.from) || "—"} → ${esc(x.to) || "—"}</p>${tripNums(x)}<button class="b in" data-a="savefin">✔ Save, this load is done</button>${quiet()}</div></div>`;
+  return `<div class="sheet"><div class="sin"><h2>Finish this load</h2><p class="m">${fd(x.date)} · ${esc(x.client) || "No client"} · ${esc(x.from) || "—"} → ${esc(x.to) || "—"}</p>${tripNums(x)}<button class="b in" data-a="savefin">Save, this load is done</button>${quiet()}</div></div>`;
 }
 function formX() {
   const n = ui.ex === "new",
@@ -453,27 +453,27 @@ function formX() {
   if (!x) return "";
   return `<div class="sheet"><div class="sin"><h2>${n ? "Add an expense" : "Expense details"}</h2>${f("date", "Date", x.date, "date")}${catSel(x.cat)}${num("amt", "Amount ($)", x.amt, "t-out")}${f("note", "Note (where / what for)", x.note)}<button class="b dark" data-a="savex">Save expense</button>${quiet(n ? "" : "delx")}</div></div>`;
 }
-// --- ＋ ADD MENU: the one place to add anything. Scan only shows when it works.
+// --- + ADD MENU: the one place to add anything. Scan only shows when it works.
 function menu() {
-  return `<div class="sheet low" data-a="close"><div class="menu"><button class="b ghost" data-a="new">🚚 A load</button><button class="b ghost" data-a="newx">🧾 An expense</button>${SM || SCAN_URL ? '<button class="b ghost" data-a="scan">📷 Scan a document</button>' : ""}${quiet()}</div></div>`;
+  return `<div class="sheet low" data-a="close"><div class="menu"><button class="b ghost" data-a="new">A load</button><button class="b ghost" data-a="newx">An expense</button>${SM || SCAN_URL ? '<button class="b ghost" data-a="scan">Scan a document</button>' : ""}${quiet()}</div></div>`;
 }
 // --- SCAN review sheet: shows what Claude read so YOU confirm before saving.
 function review() {
   const r = ui.rev;
-  return `<div class="sheet"><div class="sin"><h2>📷 Here’s what Claude read</h2><div class="alert" style="margin-top:4px">⚠ Please check every number before saving. Claude can make mistakes.</div>
-${r.L.map((x, i) => `<div class="sc" data-k="L"><b>Load ${i + 1}</b><div class="g2">${f("date", "Date", x.date, "date")}${f("due", "Pickup time", x.due, "time")}</div>${f("client", "Client", x.client)}${f("container", "Container ID", x.container)}${f("pickup", "Pickup number", x.pickup)}<div class="g2">${f("from", "From", x.from)}${f("to", "To", x.to)}</div>${num("pay", "💰 Pay ($)", x.pay, "t-in")}</div>`).join("")}
+  return `<div class="sheet"><div class="sin"><h2>Here’s what Claude read</h2><div class="alert" style="margin-top:4px">Please check every number before saving. Claude can make mistakes.</div>
+${r.L.map((x, i) => `<div class="sc" data-k="L"><b>Load ${i + 1}</b><div class="g2">${f("date", "Date", x.date, "date")}${f("due", "Pickup time", x.due, "time")}</div>${f("client", "Client", x.client)}${f("container", "Container ID", x.container)}${f("pickup", "Pickup number", x.pickup)}<div class="g2">${f("from", "From", x.from)}${f("to", "To", x.to)}</div>${num("pay", "Pay ($)", x.pay, "t-in")}</div>`).join("")}
 ${r.E.map((x, i) => `<div class="sc" data-k="E"><b>Expense ${i + 1}</b>${f("date", "Date", x.date, "date")}${catSel(x.cat)}${num("amt", "Amount ($)", x.amt, "t-out")}${f("note", "Note", x.note)}</div>`).join("")}
-<button class="b in" data-a="addscan">✔ Looks right — add to my records</button><div class="quiet"><button class="link" data-a="close">Throw away</button></div></div></div>`;
+<button class="b in" data-a="addscan">Looks right — add to my records</button><div class="quiet"><button class="link" data-a="close">Throw away</button></div></div></div>`;
 }
 function busy() {
-  return `<div class="sheet"><div class="sin" style="text-align:center"><h2>📷 Claude is reading your document…</h2><p class="m">This can take up to a minute.</p><div class="quiet"><button class="link" data-a="stop">Cancel</button></div></div></div>`;
+  return `<div class="sheet"><div class="sin" style="text-align:center"><h2>Claude is reading your document…</h2><p class="m">This can take up to a minute.</p><div class="quiet"><button class="link" data-a="stop">Cancel</button></div></div></div>`;
 }
 // STEP 6 - RENDER: the heart of the app. Builds the header, the current screen,
 // and any open pop-up sheet, then puts it on the page.
 // The login screen (only when a database is set up and nobody is logged in).
 function loginView() {
   const busy = ui.auth !== "login";
-  return `<header><div class="brand"><span>🚛 Cano’s Trucking</span></div></header><div class="card login">${
+  return `<header><div class="brand"><span>Cano’s Trucking</span></div></header><div class="card login">${
     busy
       ? '<h2>Loading your records…</h2><p class="m">One moment.</p>'
       : `<h2>Sign in</h2><label>Email<input id="em" type="email" autocomplete="username" inputmode="email" value="${esc(ui.em || "")}"></label><label>Password<input id="pw" type="password" autocomplete="current-password"></label>${ui.lerr ? `<div class="alert">${esc(ui.lerr)}</div>` : ""}<button class="b dark" data-a="login">Sign in</button>`
@@ -486,7 +486,7 @@ function render() {
   }
   const r = ui.mode === "road";
   $("#app").innerHTML =
-    `<header><div class="brand"><span>🚛 Cano’s Trucking</span><button class="th" data-a="theme" aria-label="${isDark() ? "Switch to light mode" : "Switch to dark mode"}" title="${isDark() ? "Light mode" : "Dark mode"}">${isDark() ? "☀️" : "🌙"}</button></div><div class="modes"><button class="md ${r ? "on" : ""}" data-a="mode" data-id="road">🚛 On the Road</button><button class="md off ${r ? "" : "on"}" data-a="mode" data-id="office">🏢 Office</button></div></header>${r ? road() : office()}<button class="fab" data-a="add">＋ Add</button>${ui.busy ? busy() : ui.rev ? review() : ui.menu ? menu() : ui.ex ? formX() : ui.fin ? formFin() : ui.edit ? form() : ""}`;
+    `<header><div class="brand"><span>Cano’s Trucking</span><button class="th" data-a="theme" aria-label="${isDark() ? "Switch to light mode" : "Switch to dark mode"}" title="${isDark() ? "Light mode" : "Dark mode"}">${isDark() ? "Light" : "Dark"}</button></div><div class="modes"><button class="md ${r ? "on" : ""}" data-a="mode" data-id="road">On the Road</button><button class="md off ${r ? "" : "on"}" data-a="mode" data-id="office">Office</button></div></header>${r ? road() : office()}<button class="fab" data-a="add">+ Add</button>${ui.busy ? busy() : ui.rev ? review() : ui.menu ? menu() : ui.ex ? formX() : ui.fin ? formFin() : ui.edit ? form() : ""}`;
   const p = $("#per");
   if (p) p.onchange = (e) => A.per(e.target.value);
   if (ui.focus) {
@@ -523,7 +523,7 @@ const persist = (job) => {
   save();
   if (!Cloud.on) return;
   job().catch(() => {
-    toast("⚠ Not saved. Check your internet and try again.");
+    toast("Not saved. Check your internet and try again.");
     refresh();
   });
 };
@@ -537,7 +537,7 @@ async function refresh() {
     S = await Cloud.loadAll();
     ui.auth = "ok";
   } catch (e) {
-    toast("⚠ Can't reach your records. Check your internet.");
+    toast("Can't reach your records. Check your internet.");
     if (ui.auth !== "ok") ui.auth = "login";
   }
   if (!sheetOpen()) render();
@@ -575,7 +575,7 @@ function commit() {
   ui.del = 0;
   persist(() => Cloud.saveLoad(x));
   render();
-  toast(st(x) === "done" ? "Saved as done ✔" : "Saved ✔");
+  toast(st(x) === "done" ? "Saved as done " : "Saved ");
 }
 // The short Finish form: store the 4 trip numbers and mark the load done.
 function finish() {
@@ -589,7 +589,7 @@ function finish() {
   persist(() => Cloud.saveLoad(x));
   render();
   // A load only counts as finished once it has miles (see st() in STEP 4).
-  toast(x.miles > 0 ? "Load finished ✔" : "Saved — add the miles to finish it");
+  toast(x.miles > 0 ? "Load finished " : "Saved — add the miles to finish it");
 }
 const dOk = (d) => (/^\d{4}-\d\d-\d\d$/.test(d || "") ? d : today),
   tOk = (t) =>
@@ -762,7 +762,7 @@ const A = {
     ui.ex = null;
     persist(() => Cloud.saveExp(x));
     render();
-    toast("Saved ✔");
+    toast("Saved ");
   },
   del() {
     if (!ui.del) {
@@ -826,7 +826,7 @@ const A = {
     ui.rev = null;
     persist(() => Promise.all(jobs.map((j) => j())));
     render();
-    toast("Added ✔ — check the Needs Info items");
+    toast("Added — check the Needs Info items");
   },
   async login() {
     const em = $("#em").value.trim(),
@@ -922,7 +922,7 @@ const A = {
         a.download = "cano-trucking-records.csv";
         a.click();
       }
-      toast("Saved ✔");
+      toast("Saved ");
     } catch (e) {
       toast("Save was cancelled");
     }
