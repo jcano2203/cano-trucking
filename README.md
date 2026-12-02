@@ -1,6 +1,6 @@
 # Cano's Trucking: trip logger
 
-A one-truck trip logger: loads (past and upcoming), expenses, profit after fuel/tolls/repairs,
+A one-truck trip logger with online records, owner login, and an email-to-calendar automation: loads (past and upcoming), expenses, profit after fuel/tolls/repairs,
 and an "On the Road" / "Office" mode. Built with plain HTML, CSS, and JavaScript. No install needed.
 
 ## Run it
@@ -19,7 +19,8 @@ https://jcano2203.github.io/cano-trucking/
 - `CLAUDE.md`: instructions for Claude Code (business, problem, what we're building, rules)
 - `FEEDBACK.md`: owner demo notes
 
-## Notes
-- Records are saved in your browser (localStorage) on THIS device only.
-- The "Scan a document" choice in the ＋ Add menu is hidden here; it needs a small server that holds an API key (see the manual).
-- Sample data is fake. Use "Delete sample data & start fresh" in Office > Records.
+## How it works
+- Records live in **Supabase** (`supabase/schema.sql`); the owner signs in. Settings in `config.js`.
+- A **Make** automation turns dispatch emails into loads + calendar events: `docs/AUTOMATION.md`.
+- Owner how-to and maintenance: `docs/OWNER-GUIDE.md`. Changes: `CHANGELOG.md`.
+- With `config.js` left empty, the app runs as a demo with fake sample data saved in your browser.

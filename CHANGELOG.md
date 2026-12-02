@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-01: Database, login, and the dispatch automation
+### Features finished
+- **Online records (Supabase):** loads and expenses are saved in a database, so the owner's phone and computer show the same records.
+- **Owner login:** a simple Sign in screen. Only the logged-in owner can read or change records (Row Level Security). Sign out is in Office → Records.
+- **Dispatch automation (Make, no clicks):** dispatch email → Claude reads it → new load saved as "needs review" → Google Calendar event at pickup time. See `docs/AUTOMATION.md`.
+- **Live updates:** new loads from the automation appear in the app by themselves, without refreshing. Open forms are never wiped by an update.
+- **Review step:** automation loads show under ⚠ Needs your info as "📧 New from dispatch". Tapping one opens the full form with a note; "✔ Looks right, save" confirms it.
+- **Owner guide + maintenance note:** `docs/OWNER-GUIDE.md`.
+- No sample/test data in the real app; demo mode (sample data) only runs when no database is configured.
+
+### Bugs fixed
+- A wrong password used to clear the email box; the email now stays filled in.
+- Saving a load that was deleted on another device could crash the form; it now closes safely.
+- "Delete sample data" could have wiped real records; it is hidden when the database is on.
+- Needs-info rows now show the pickup time, not only the date.
+- If the internet drops, the owner sees "Not saved, check your internet" and the screen reloads the real data.
+
+
 ## 2026-11-23: Simplify UI from owner feedback
 The owner liked the app but found it cluttered. No features were removed.
 

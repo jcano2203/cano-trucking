@@ -1,6 +1,7 @@
 // ============================================================================
 // Cano's Trucking: app.js
-// A trip logger for one truck. Everything runs in the browser (no server).
+// A trip logger for one truck. Records live in a Supabase database (see
+// cloud.js and config.js); with no database set up it runs as a demo in this browser.
 // Read this file top to bottom: each "STEP" block builds on the one before it.
 // ============================================================================
 
@@ -26,7 +27,8 @@ const $$ = (n) => "$" + Math.round(n).toLocaleString("en-US"),
       /[&<>"]/g,
       (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
     ),
-  uid = () => Date.now() + Math.random();
+  uid = () =>
+    crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random();
 const fd = (d) =>
     new Date(d + "T12:00").toLocaleDateString("en-US", {
       weekday: "short",
@@ -149,11 +151,14 @@ function seed() {
 // STEP 3 - STATE: S holds ALL the data ({L: loads, E: expenses}).
 // We load it from the browser's localStorage, or fall back to the sample data.
 // The "ui" object remembers what is on screen (which mode, which tab, etc.).
-let S;
-try {
-  S = JSON.parse(localStorage.getItem(K));
-} catch (e) {}
-if (!S || !S.L) S = seed();
+// With a database (Cloud.on), records are loaded after the owner logs in.
+let S = { L: [], E: [] };
+if (!Cloud.on) {
+  try {
+    S = JSON.parse(localStorage.getItem(K));
+  } catch (e) {}
+  if (!S || !S.L) S = seed();
+}
 let ui = {
   mode: "road",
   tab: "overview",
@@ -170,6 +175,9 @@ let ui = {
   menu: 0, // 1 while the ＋ Add menu is open
   det: 0, // 1 while Overview "See details" is open
   clr: 0,
+  // Login state: check -> login -> loading -> ok (always ok in demo mode).
+  auth: Cloud.on ? "check" : "ok",
+  lerr: "",
 };
 try {
   ui.mode = localStorage.getItem(K + "m") || "road";
@@ -186,6 +194,7 @@ try {
   if (t) document.documentElement.dataset.theme = t;
 } catch (e) {}
 const save = () => {
+    if (Cloud.on) return; // the database is the real copy
     try {
       localStorage.setItem(K, JSON.stringify(S));
     } catch (e) {}
@@ -201,8 +210,11 @@ const save = () => {
 // STEP 4 - SMALL RULES: how to total a load's costs, and how to decide a load's
 // status (done / upcoming / needs info). Change these to change the app's logic.
 const cost = (x) => (+x.fuel || 0) + (+x.tolls || 0) + (+x.other || 0),
+  // "review" = added by the dispatch automation, waiting for the owner to check it.
   st = (x) =>
-    x.status === "done"
+    x.status === "review"
+      ? "need"
+      : x.status === "done"
       ? x.miles > 0
         ? "done"
         : "need"
@@ -224,13 +236,13 @@ const byTime = (a, b) =>
 // --- BIG CARD: used only for TODAY's loads. Tap the card to open it.
 const card = (x) => {
   const s = st(x);
-  return `<div class="ld ${s}" data-a="edit" data-id="${x.id}" role="button" tabindex="0"><div class="hd"><span class="tm">${x.due ? tm(x.due) : "Any time"}</span>${chip(s)}</div><div class="cl">${esc(x.client) || "No client"}</div><div class="rt"><span><small>FROM</small>${esc(x.from) || "—"}</span><b>→</b><span><small>TO</small>${esc(x.to) || "—"}</span></div><div class="ids"><span><small>CONTAINER</small>${esc(x.container) || "—"}</span><span><small>PICKUP #</small>${esc(x.pickup) || "—"}</span></div>${money(x)}${s === "done" ? "" : `<button class="b in" data-a="fin" data-id="${x.id}">✔ Finish this load</button>`}</div>`;
+  return `<div class="ld ${s}" data-a="edit" data-id="${x.id}" role="button" tabindex="0"><div class="hd"><span class="tm">${x.due ? tm(x.due) : "Any time"}</span>${x.status === "review" ? '<span class="chip need">📧 Check details</span>' : chip(s)}</div><div class="cl">${esc(x.client) || "No client"}</div><div class="rt"><span><small>FROM</small>${esc(x.from) || "—"}</span><b>→</b><span><small>TO</small>${esc(x.to) || "—"}</span></div><div class="ids"><span><small>CONTAINER</small>${esc(x.container) || "—"}</span><span><small>PICKUP #</small>${esc(x.pickup) || "—"}</span></div>${money(x)}${s === "done" ? "" : `<button class="b in" data-a="fin" data-id="${x.id}">✔ Finish this load</button>`}</div>`;
 };
 // --- ONE-ROW SUMMARY: used everywhere else (needs info, next 7 days, Coming up,
 // Records). "when" is the date or time to show; "act" is what a tap does.
 const row = (x, when, act = "edit") => {
   const s = st(x);
-  return `<button class="row ${s === "need" ? "need" : ""}" data-a="${act}" data-id="${x.id}"><span class="rl"><b>${when} · ${esc(x.client) || "No client"}</b><span class="rs">${s === "need" ? '<span class="t-nd">⚠ Needs info</span> · ' : ""}${x.scan ? "📷 " : ""}${esc(x.from) || "—"} → ${esc(x.to) || "—"}</span></span><span class="rr t-in">${$$(x.pay)}<small>earned</small></span></button>`;
+  return `<button class="row ${s === "need" ? "need" : ""}" data-a="${act}" data-id="${x.id}"><span class="rl"><b>${when} · ${esc(x.client) || "No client"}</b><span class="rs">${s === "need" ? (x.status === "review" ? '<span class="t-nd">📧 New from dispatch, check it</span> · ' : '<span class="t-nd">⚠ Needs info</span> · ') : ""}${x.scan ? "📷 " : ""}${esc(x.from) || "—"} → ${esc(x.to) || "—"}</span></span><span class="rr t-in">${$$(x.pay)}<small>earned</small></span></button>`;
 };
 const rowX = (x) =>
   `<button class="row" data-a="editx" data-id="${x.id}"><span class="rl"><b>${fd(x.date)} · ${esc(x.cat)}</b><span class="rs">${x.scan ? "📷 " : ""}${esc(x.note) || "—"}</span></span><span class="rr t-out">${$$(x.amt)}<small>spent</small></span></button>`;
@@ -245,7 +257,7 @@ function road() {
       (x) => x.date > today && x.date <= add(7) && st(x) !== "need",
     );
   return `<div class="band up">📅 Today · ${fd(today)}</div>${td.map(card).join("") || '<div class="empty">No loads today. 🎉</div>'}
-${nd.length ? `<div class="band need">⚠ Needs your info</div>${nd.map((x) => row(x, fd(x.date), "fin")).join("")}` : ""}
+${nd.length ? `<div class="band need">⚠ Needs your info</div>${nd.map((x) => row(x, when(x), x.status === "review" ? "edit" : "fin")).join("")}` : ""}
 <div class="band up">📅 Next 7 days</div>${nx.map((x) => row(x, when(x))).join("") || '<div class="empty">Nothing scheduled yet.</div>'}`;
 }
 // --- Date ranges for the Office overview buttons (this month, last year, ...).
@@ -362,7 +374,9 @@ function overview() {
 }
 // --- RECORDS and COMING UP tabs: lists of loads and expenses (one row each).
 function coming() {
-  const U = S.L.filter((x) => x.status === "up" && x.date >= today).sort(
+  const U = S.L.filter(
+    (x) => (x.status === "up" || x.status === "review") && x.date >= today,
+  ).sort(
     byTime,
   );
   let h = "",
@@ -400,7 +414,7 @@ function records() {
     R.slice(0, ui.n)
       .map(isL ? (x) => row(x, fd(x.date)) : rowX)
       .join("") || '<div class="empty">Nothing found.</div>'
-  }${R.length > ui.n ? '<button class="b ghost" data-a="more">Show more</button>' : ""}<div class="quiet"><button class="link out" data-a="clear">${ui.clr ? "Tap again to delete everything" : "Delete sample data &amp; start fresh"}</button></div>`;
+  }${R.length > ui.n ? '<button class="b ghost" data-a="more">Show more</button>' : ""}<div class="quiet">${Cloud.on ? '<button class="link" data-a="logout">Sign out</button>' : `<button class="link out" data-a="clear">${ui.clr ? "Tap again to delete everything" : "Delete sample data &amp; start fresh"}</button>`}</div>`;
 }
 // --- FORMS: pop-up sheets for adding/editing a load or an expense.
 const f = (k, l, v, t = "text") =>
@@ -421,10 +435,11 @@ function form() {
     x = n ? { date: today } : S.L.find((y) => y.id == ui.edit);
   if (!x) return "";
   // Open the folded part when the load already has (or is missing) trip numbers.
-  const open = !n && (x.status === "done" || st(x) === "need");
-  return `<div class="sheet"><div class="sin"><h2>${n ? "Add a load" : "Load details"}</h2><div class="g2">${f("date", "Date", x.date, "date")}${f("due", "Pickup time", x.due, "time")}</div>${f("client", "Client", x.client)}${f("container", "Container ID", x.container)}${f("pickup", "Pickup number", x.pickup)}<div class="g2">${f("from", "From (yard)", x.from)}${f("to", "To (yard)", x.to)}</div>${num("pay", "💰 Pay for this load ($)", x.pay, "t-in")}
+  const rv = x.status === "review",
+    open = !n && (x.status === "done" || (st(x) === "need" && !rv));
+  return `<div class="sheet"><div class="sin"><h2>${n ? "Add a load" : "Load details"}</h2>${rv ? '<div class="alert">📧 This load came in from the dispatch email. Check it, fix anything wrong, then tap Save.</div>' : ""}<div class="g2">${f("date", "Date", x.date, "date")}${f("due", "Pickup time", x.due, "time")}</div>${f("client", "Client", x.client)}${f("container", "Container ID", x.container)}${f("pickup", "Pickup number", x.pickup)}<div class="g2">${f("from", "From (yard)", x.from)}${f("to", "To (yard)", x.to)}</div>${num("pay", "💰 Pay for this load ($)", x.pay, "t-in")}
 <details class="fold" ${open ? "open" : ""}><summary>Trip already done? Add miles &amp; costs</summary>${tripNums(x)}</details>
-<button class="b dark" data-a="saveit">Save</button>${quiet(n ? "" : "del")}</div></div>`;
+<button class="b dark" data-a="saveit">${rv ? "✔ Looks right, save" : "Save"}</button>${quiet(n ? "" : "del")}</div></div>`;
 }
 // --- FINISH FORM: only the 4 numbers needed after the trip.
 function formFin() {
@@ -440,7 +455,7 @@ function formX() {
 }
 // --- ＋ ADD MENU: the one place to add anything. Scan only shows when it works.
 function menu() {
-  return `<div class="sheet low" data-a="close"><div class="menu"><button class="b ghost" data-a="new">🚚 A load</button><button class="b ghost" data-a="newx">🧾 An expense</button>${SM ? '<button class="b ghost" data-a="scan">📷 Scan a document</button>' : ""}${quiet()}</div></div>`;
+  return `<div class="sheet low" data-a="close"><div class="menu"><button class="b ghost" data-a="new">🚚 A load</button><button class="b ghost" data-a="newx">🧾 An expense</button>${SM || SCAN_URL ? '<button class="b ghost" data-a="scan">📷 Scan a document</button>' : ""}${quiet()}</div></div>`;
 }
 // --- SCAN review sheet: shows what Claude read so YOU confirm before saving.
 function review() {
@@ -455,7 +470,20 @@ function busy() {
 }
 // STEP 6 - RENDER: the heart of the app. Builds the header, the current screen,
 // and any open pop-up sheet, then puts it on the page.
+// The login screen (only when a database is set up and nobody is logged in).
+function loginView() {
+  const busy = ui.auth !== "login";
+  return `<header><div class="brand"><span>🚛 Cano’s Trucking</span></div></header><div class="card login">${
+    busy
+      ? '<h2>Loading your records…</h2><p class="m">One moment.</p>'
+      : `<h2>Sign in</h2><label>Email<input id="em" type="email" autocomplete="username" inputmode="email" value="${esc(ui.em || "")}"></label><label>Password<input id="pw" type="password" autocomplete="current-password"></label>${ui.lerr ? `<div class="alert">${esc(ui.lerr)}</div>` : ""}<button class="b dark" data-a="login">Sign in</button>`
+  }</div>`;
+}
 function render() {
+  if (ui.auth !== "ok") {
+    $("#app").innerHTML = loginView();
+    return;
+  }
   const r = ui.mode === "road";
   $("#app").innerHTML =
     `<header><div class="brand"><span>🚛 Cano’s Trucking</span><button class="th" data-a="theme" aria-label="${isDark() ? "Switch to light mode" : "Switch to dark mode"}" title="${isDark() ? "Light mode" : "Dark mode"}">${isDark() ? "☀️" : "🌙"}</button></div><div class="modes"><button class="md ${r ? "on" : ""}" data-a="mode" data-id="road">🚛 On the Road</button><button class="md off ${r ? "" : "on"}" data-a="mode" data-id="office">🏢 Office</button></div></header>${r ? road() : office()}<button class="fab" data-a="add">＋ Add</button>${ui.busy ? busy() : ui.rev ? review() : ui.menu ? menu() : ui.ex ? formX() : ui.fin ? formFin() : ui.edit ? form() : ""}`;
@@ -489,6 +517,45 @@ const nums = (o) =>
   ["pay", "miles", "fuel", "tolls", "other"].forEach((k) => {
     if (k in o) o[k] = +o[k] || 0;
   });
+// Saves one change: to the database (cloud mode) or to this browser (demo mode).
+// If the internet is down, the owner is told and the screen reloads the real data.
+const persist = (job) => {
+  save();
+  if (!Cloud.on) return;
+  job().catch(() => {
+    toast("⚠ Not saved. Check your internet and try again.");
+    refresh();
+  });
+};
+const sheetOpen = () =>
+  ui.edit || ui.ex || ui.fin || ui.menu || ui.rev || ui.busy;
+// Reloads all records from the database. Waits to redraw if a form is open,
+// so nothing the owner is typing gets wiped.
+async function refresh() {
+  if (!Cloud.on) return;
+  try {
+    S = await Cloud.loadAll();
+    ui.auth = "ok";
+  } catch (e) {
+    toast("⚠ Can't reach your records. Check your internet.");
+    if (ui.auth !== "ok") ui.auth = "login";
+  }
+  if (!sheetOpen()) render();
+}
+let liveOn = 0,
+  liveT = 0;
+function startLive() {
+  if (liveOn) return;
+  liveOn = 1;
+  // New loads (for example from the dispatch automation) show up by themselves.
+  Cloud.listen(() => {
+    clearTimeout(liveT);
+    liveT = setTimeout(refresh, 400);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && ui.auth === "ok") refresh();
+  });
+}
 // The load form's one Save button. Rule: a load with miles, dated today or
 // earlier, is saved as DONE. Anything else keeps its status (new = upcoming).
 function commit() {
@@ -497,14 +564,16 @@ function commit() {
   if (!o.date) return toast("Please pick a date");
   const x =
     ui.edit === "new"
-      ? { id: uid(), status: "up" }
+      ? { id: uid(), status: "up", source: "app" }
       : S.L.find((y) => y.id == ui.edit);
+  if (!x) return A.close();
   Object.assign(x, o);
+  if (x.status === "review") x.status = "up"; // the owner checked it
   if (x.miles > 0 && x.date <= today) x.status = "done";
   if (ui.edit === "new") S.L.push(x);
   ui.edit = null;
   ui.del = 0;
-  save();
+  persist(() => Cloud.saveLoad(x));
   render();
   toast(st(x) === "done" ? "Saved as done ✔" : "Saved ✔");
 }
@@ -512,11 +581,12 @@ function commit() {
 function finish() {
   const o = rd(document.querySelector(".sheet")),
     x = S.L.find((y) => y.id == ui.fin);
+  if (!x) return A.close();
   nums(o);
   Object.assign(x, o);
   x.status = "done";
   ui.fin = null;
-  save();
+  persist(() => Cloud.saveLoad(x));
   render();
   // A load only counts as finished once it has miles (see st() in STEP 4).
   toast(x.miles > 0 ? "Load finished ✔" : "Saved — add the miles to finish it");
@@ -535,11 +605,13 @@ async function doScan(file) {
 {"loads":[{"date":"YYYY-MM-DD","due":"HH:MM 24-hour","client":"","container":"","pickup":"","from":"","to":"","pay":0}],"expenses":[{"date":"YYYY-MM-DD","cat":"Fuel|Tolls|Repairs|Insurance|Parking|Other","amt":0,"note":""}]}
 Rules: one entry per load or per receipt. Use "" or 0 for anything you cannot read; never guess. If a date has no year, use the nearest sensible year. "pay" is the amount the truck is paid for the load. Container IDs look like 4 letters then 7 digits.`;
   try {
-    const j = await SM.json(P, {
-      images: [file],
-      modelTier: "default",
-      signal: ctl.signal,
-    });
+    const j = SM
+      ? await SM.json(P, {
+          images: [file],
+          modelTier: "default",
+          signal: ctl.signal,
+        })
+      : await scanViaWebhook(file, P, ctl.signal);
     const L = (j.loads || []).map((x) => ({
         date: dOk(x.date),
         due: tOk(x.due),
@@ -576,6 +648,26 @@ Rules: one entry per load or per receipt. Use "" or 0 for anything you cannot re
             : "Couldn’t read that document. Try a clearer photo.",
       );
   }
+}
+// Optional: on the live website, a photo can be read by a Make webhook (set
+// SCAN_WEBHOOK in config.js). It receives the photo and returns Claude's JSON.
+const SCAN_URL = (window.CANO_CONFIG || {}).SCAN_WEBHOOK || "";
+async function scanViaWebhook(file, prompt, signal) {
+  const b64 = await new Promise((ok, bad) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(",")[1]);
+    r.onerror = bad;
+    r.readAsDataURL(file);
+  });
+  const res = await fetch(SCAN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt, image: b64, media_type: file.type }),
+    signal,
+  });
+  if (!res.ok) throw new Error("scan failed");
+  const t = await res.text();
+  return JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
 }
 // STEP 9 - ACTIONS: every button in the app has data-a="name". When clicked, the
 // function with that name inside A runs. Add a button + add a function = new feature.
@@ -663,14 +755,12 @@ const A = {
     const o = rd(document.querySelector(".sheet"));
     o.amt = +o.amt || 0;
     if (!o.amt) return toast("Please enter an amount");
-    if (ui.ex === "new") S.E.push({ id: uid(), ...o });
-    else
-      Object.assign(
-        S.E.find((y) => y.id == ui.ex),
-        o,
-      );
+    let x = S.E.find((y) => y.id == ui.ex);
+    if (ui.ex === "new") S.E.push((x = { id: uid(), ...o }));
+    else if (x) Object.assign(x, o);
+    else return A.close();
     ui.ex = null;
-    save();
+    persist(() => Cloud.saveExp(x));
     render();
     toast("Saved ✔");
   },
@@ -679,10 +769,11 @@ const A = {
       ui.del = 1;
       return render();
     }
-    S.L = S.L.filter((x) => x.id != ui.edit);
+    const id = ui.edit;
+    S.L = S.L.filter((x) => x.id != id);
     ui.edit = null;
     ui.del = 0;
-    save();
+    persist(() => Cloud.dropLoad(id));
     render();
     toast("Deleted");
   },
@@ -691,10 +782,11 @@ const A = {
       ui.del = 1;
       return render();
     }
-    S.E = S.E.filter((x) => x.id != ui.ex);
+    const id = ui.ex;
+    S.E = S.E.filter((x) => x.id != id);
     ui.ex = null;
     ui.del = 0;
-    save();
+    persist(() => Cloud.dropExp(id));
     render();
     toast("Deleted");
   },
@@ -707,12 +799,14 @@ const A = {
     ctl && ctl.abort();
   },
   addscan() {
+    const jobs = [];
     document.querySelectorAll(".sc").forEach((c) => {
       const o = rd(c);
-      if (c.dataset.k === "L")
-        S.L.push({
+      if (c.dataset.k === "L") {
+        const x = {
           id: uid(),
           status: "up",
+          source: "scan",
           miles: 0,
           fuel: 0,
           tolls: 0,
@@ -720,15 +814,46 @@ const A = {
           scan: 1,
           ...o,
           pay: +o.pay || 0,
-        });
-      else S.E.push({ id: uid(), scan: 1, ...o, amt: +o.amt || 0 });
+        };
+        S.L.push(x);
+        jobs.push(() => Cloud.saveLoad(x));
+      } else {
+        const x = { id: uid(), scan: 1, ...o, amt: +o.amt || 0 };
+        S.E.push(x);
+        jobs.push(() => Cloud.saveExp(x));
+      }
     });
     ui.rev = null;
-    save();
+    persist(() => Promise.all(jobs.map((j) => j())));
     render();
     toast("Added ✔ — check the Needs Info items");
   },
+  async login() {
+    const em = $("#em").value.trim(),
+      pw = $("#pw").value;
+    ui.em = em; // keep the email if the password is wrong
+    if (!em || !pw) return toast("Enter your email and password");
+    ui.auth = "loading";
+    ui.lerr = "";
+    render();
+    try {
+      await Cloud.signIn(em, pw);
+      await refresh();
+      startLive();
+    } catch (e) {
+      ui.auth = "login";
+      ui.lerr = "That email or password didn't work. Try again.";
+      render();
+    }
+  },
+  async logout() {
+    await Cloud.signOut();
+    S = { L: [], E: [] };
+    ui.auth = "login";
+    render();
+  },
   clear() {
+    if (Cloud.on) return; // never wipe the real database from a button
     if (!ui.clr) {
       ui.clr = 1;
       return render();
@@ -812,6 +937,7 @@ document.addEventListener("click", (e) => {
 // Big cards are not real buttons (they hold the Finish button), so let the
 // Enter or Space key open them too, for keyboard users.
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.id === "pw") return A.login();
   if ((e.key === "Enter" || e.key === " ") && e.target.matches("div[data-a]")) {
     e.preventDefault();
     e.target.click();
@@ -820,12 +946,27 @@ document.addEventListener("keydown", (e) => {
 $("#scanIn").addEventListener("change", (e) => {
   const fl = e.target.files[0];
   e.target.value = "";
-  if (fl && SM) doScan(fl);
+  if (fl && (SM || SCAN_URL)) doScan(fl);
 });
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change", () =>
   render(),
 );
+if (SCAN_URL) $("#scanIn").accept = "image/*";
 render();
+// With a database: reuse a saved login if there is one, otherwise show Sign in.
+if (Cloud.on)
+  (async () => {
+    const s = await Cloud.session().catch(() => null);
+    if (s) {
+      ui.auth = "loading";
+      render();
+      await refresh();
+      startLive();
+    } else {
+      ui.auth = "login";
+      render();
+    }
+  })();
 (async () => {
   try {
     if (!window.claude) return;

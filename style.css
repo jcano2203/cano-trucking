@@ -623,3 +623,18 @@ details.card summary::-webkit-details-marker {
 .b + .card {
   margin-top: 12px;
 }
+/* Sign-in screen */
+.login {
+  margin-top: 24px;
+}
+.login label {
+  display: block;
+  font-weight: 600;
+  margin-top: 12px;
+}
+.login input {
+  margin-top: 5px;
+}
+.login .b {
+  margin-top: 16px;
+}
