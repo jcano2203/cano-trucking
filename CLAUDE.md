@@ -35,6 +35,7 @@ Plain HTML, CSS, and JavaScript. No build step, no frameworks. The ONE library i
 - `supabase/schema.sql`: tables, Row Level Security, realtime
 Load statuses: `up` (upcoming), `done`, `review` (from the automation, waiting for the owner).
 Never put the Supabase secret / service_role key in this repo. It lives only in Make.
+After changing any .js or .css file, bump the `?v=` number on its tag in index.html so phones and laptops load the new version instead of an old cached copy.
 
 ## Run it
 Open `index.html` in a browser, or run `python3 -m http.server 8000` in this folder and visit http://localhost:8000.
