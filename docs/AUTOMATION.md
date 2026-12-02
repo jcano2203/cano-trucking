@@ -75,7 +75,7 @@ Email: {{1.text}}
 
 ### Turn it on
 1. Click **Run once** again and resend the test email. All 5 modules should show a green check.
-2. Open the app: the load is under **⚠ Needs your info** as 📧 New from dispatch. Check Google Calendar: the event is there.
+2. Open the app: the load is under **Needs your info** as "New from dispatch, check it". Check Google Calendar: the event is there at the pickup time.
 3. Click **Save**, then flip the scenario switch to **ON** (scheduling: "Immediately"). Now it runs by itself.
 
 ## Real use: forward the dispatcher's emails automatically (Gmail)
